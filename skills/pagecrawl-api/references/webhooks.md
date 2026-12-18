@@ -42,11 +42,11 @@ The answer is 201 with the webhook, including its `id` and `signing_secret`. Kee
 
 ## What is delivered
 
-PageCrawl sends a `change_detected` delivery for every change it saves on a covered monitor, whether or not that change sent an alert:
+PageCrawl sends a `change_detected` delivery for the changes it saves on a covered monitor, whether or not they sent an alert, apart from the checks under Not delivered:
 
 - A monitor's first capture, a data source's first value, and the first check after a monitor's history was cleared. `previous_check` is null: store the values as the starting point.
 - Changes PageCrawl kept quiet: scored below the monitor's Minimum importance, like changes that were marked as not useful, the first change after the settings were saved with Skip first notification (`skip_first_notification`), or values saved while the monitor's Always record change detections switch (in Conditions & Filters) is on. Without that switch, a change that does not meet the alert conditions set on the monitor is not saved, so it is never delivered. A value pushed to a data source is saved whenever it differs from the last one, whatever the conditions.
-- Not delivered: a check where only a stock level moved and no Stock Alert was reached.
+- Not delivered: a check that only saved a stock level or a value set to Record only, with no alert (status `stock_recorded`), and some changes saved quietly as a new starting point (status `skipped_first`), such as the first change after a page step suggested on the monitor page was applied, after Update Outdated Page Configurations ran with alerts off, or after PageCrawl corrected how it reads the page. A Skip first notification change has the same status and is delivered, so only the history shows these: the reconcile poll picks them up.
 
 With `error` in `events`, a failed check (apart from brief, passing errors) sends a delivery that repeats the monitor's last saved check: the same `id`, `changed_at`, `contents` and diffs, with the error in `status` and `event_type` set to `error`. A monitor that never completed a check sends none.
 
@@ -55,7 +55,7 @@ The payload does not say whether PageCrawl sent an alert. Decide in the receiver
 - `status` other than `ok`: a failed check. `status` and `event_type` describe the monitor when the delivery was built, so read the values too before treating it as news.
 - `previous_check` null: a first capture.
 - `ai_priority_score`: the AI's importance score from 0 to 100 as text, such as `"72.00"`. It is null when the AI did not score the change, for example a change where only a price, number, stock or availability value moved, a first capture, or any change while AI analysis is off. Treat null as "keep", or a threshold silently drops every price move.
-- PageCrawl's own verdict is the check's `status` in `GET /api/pages/{id}/history?simple=1&take=20` (match the delivery's `id`): `notified` means it was sent as an alert, or handed to a report that covers the monitor. That report's digest also lists changes with the other statuses, apart from `initial` and `stock_recorded`.
+- PageCrawl's own verdict is the check's `status` in `GET /api/pages/{id}/history?simple=1&take=20` (match the delivery's `id`): `notified` means it was sent as an alert, or handed to a report that covers the monitor. That report's digest also lists changes with the other statuses, apart from `initial` and `stock_recorded`, unless it is a failures-only report, whose digest lists no changes.
 
 The same check can arrive more than once (retries, a test delivery, Sync History in the app), so make processing idempotent on `id` together with `status`. Deliveries are not guaranteed to arrive in check order: order them by `changed_at`.
 
@@ -97,7 +97,7 @@ function verifySignature(secret, timestamp, signature, rawBody) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// PageCrawl delivers every change it saves, not only the ones that sent an alert.
+// PageCrawl delivers changes that sent no alert as well as the ones that did.
 function classify(payload, minImportance = 50) {
   if (payload.status !== undefined && payload.status !== "ok") return "failed-check";
   if (payload.previous_check === null) return "first-capture"; // nothing to compare yet
@@ -165,7 +165,7 @@ def verify_signature(secret, timestamp, signature, raw_body):
 
 
 def classify(payload, min_importance=50):
-    """PageCrawl delivers every change it saves, not only the ones that sent an alert."""
+    """PageCrawl delivers changes that sent no alert as well as the ones that did."""
     if payload.get("status", "ok") != "ok":
         return "failed-check"
     if "previous_check" in payload and payload["previous_check"] is None:
@@ -214,7 +214,7 @@ The same steps in PHP:
 4. Decode the body with `json_decode(..., true)` and answer 400 unless the result passes `is_array()`.
 5. Answer 204, then do slow work: under PHP-FPM, call `fastcgi_finish_request()` first, or hand the work to a queue.
 
-Set `post_max_size` (8M by default) above the largest delivery you expect, for example 32M: PHP warns about larger bodies before your code runs. A complete PHP receiver is in https://pagecrawl.io/help/tutorials/article/reference-implementations.
+Set `post_max_size` (8M by default) above the largest delivery you expect, for example 32M: PHP warns about larger bodies before your code runs. A complete PHP receiver is in https://pagecrawl.io/help/integrations/article/reference-implementations.
 
 In Laravel, read the raw body with `$request->getContent()` and the headers with `$request->header(...)`, and exclude the route from CSRF protection.
 

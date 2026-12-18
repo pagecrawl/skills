@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.2.3
+
+The `pagecrawl` skill:
+
+- Answers "what did the page say on that date" with `get-page-text`: the text of the monitor's main tracked element (or another, with `element_id`) as the page stood at the end of that day, read in parts.
+- Finds when monitored pages mentioned a phrase or number with `search-history`, and knows it searches only the changes saved in the period, so no match does not show that a page never said it.
+- Reads a long stretch of changes across a folder, template, tags or chosen monitors with `get-changes-since`, leaving the captured values out (`include_values=false`) and paging back with `before_check_id`. Each change now carries its `link` and `archive`. `get-monitor-history` pages back the same way, one monitor at a time, through the whole history the plan keeps.
+- Describes scheduled reports as they work now: a digest lists every change whatever its importance, with low-importance changes collapsed at the end and noise under Filtered as noise, and a report has no importance filter. Priority escalation sends only changes the monitor's own alert settings let through (saved as `notified`), and a report that lists changes and has the Browser channel also sends a browser notification for each of those changes. A failures-only report lists only failing monitors, so a monitor that only such a report covers sends no change alerts apart from that report's Priority escalation; the skill says so after creating a monitor and when an alert never arrived.
+- Knows values set to Record only in the PageCrawl app: they are kept for the history and chart without an alert, and a check where only they moved has the status `stock_recorded`. It tells them apart from Do not trigger on other tracked elements, where a change to that element alone is not recorded.
+- Explains the `javascript_required` check status and how the user allows JavaScript again.
+- Uses `price` mode only for one product's page in an online shop, never for a pricing or plans page of software or a service, which it watches as the whole page.
+- Can keep the text of the PDF documents a page links to (`include_linked_documents`), and can choose the folder that monitors added by a template's page discovery go into.
+- Knows that a template created with `manage-templates` and no alert channels alerts by email until its `notifications` are set, and which quiet checks a webhook does not deliver.
+- Adds Mattermost to the alert and report channels, and calls the Text that keeps changing panel by its current name.
+
+The `pagecrawl-api` skill:
+
+- Adds Mattermost to the `notifications` channels of monitors and data sources.
+- Explains that `stock_recorded` also covers values set to Record only, in check statuses and polling, and that a covering report's digest lists the saved changes whatever their importance, while a failures-only report's digest lists none.
+- Lists the quiet checks a webhook does not deliver, which the reconcile poll picks up.
+- Says that a leaked data source address is replaced in the app with Replace secret URL.
+
+Also:
+
+- Help links point to the help center's new article addresses.
+- The repository's validation workflow now pins its checkout action to a commit.
+
 ## 1.2.2
 
 - Clearer wording on what a data source is for.

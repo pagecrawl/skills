@@ -13,9 +13,9 @@ curl -X POST "https://pagecrawl.io/api/data-sources?workspace_id=<workspace-id>"
 ```
 
 - `fields` is optional. Leave it out to track a single value; otherwise each named field gets its own history and chart. Field types are `number`, `price` (with an optional `currency`) and `text`. Define number and price fields up front for values such as $12.99.
-- `notifications` decides who is alerted: email when it is left out, nobody with `[]` or `null` (changes are then saved with the status `no_channels`). It takes `mail`, `slack`, `discord`, `telegram` and `teams`.
+- `notifications` decides who is alerted: email when it is left out, nobody with `[]` or `null` (changes are then saved with the status `no_channels`). It takes `mail`, `slack`, `discord`, `mattermost`, `telegram` and `teams`.
 - `ai_prompt` tells the AI what matters for its summary and importance score; it is not a threshold. To alert only when a value crosses a limit, the user adds a condition such as Less than under Conditions & Filters on the data source in the app. `"ai_summaries_enabled": false` skips the AI for frequent numeric metrics that only need charts.
-- The answer is 201 with the monitor, including `ingest_url` and `ingest_email`. Both are secrets: anyone with the URL can push values and read the current values and recent history back, and the address cannot be changed later, so a leaked one means creating a new data source. Store them like passwords, and keep them out of client-side code, logs and public repositories.
+- The answer is 201 with the monitor, including `ingest_url` and `ingest_email`. Both are secrets: anyone with the URL can push values and read the current values and recent history back. If one leaks, the user chooses Show setup, then Replace secret URL, on the data source's page in PageCrawl, which replaces the URL and the email address together; the old ones stop working, so every sender needs the new one. Show setup appears only once the data source has recorded a value; before that, the user deletes the data source and creates a new one. Store them like passwords, and keep them out of client-side code, logs and public repositories.
 - Past the account's monitor limit, or the API's own limit on some plans, the answer is 403.
 
 ## Push values
